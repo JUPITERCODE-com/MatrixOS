@@ -1,151 +1,160 @@
 <!DOCTYPE html>
-<html lang="en">
+
+<html>
 <head>
-<meta charset="UTF-8">
 <title>MatrixOS Terminal</title>
+
 <style>
-body{background:black;color:#00ffcc;font-family:monospace;margin:0;}
-.section{padding:20px;}
-input,button{width:100%;padding:12px;margin:8px 0;background:black;color:#00ffcc;border:2px solid #00ffcc;font-family:monospace;font-size:16px;}
-button{cursor:pointer;}
-#terminal,#twofa,#pair,#loading{display:none;}
-#terminal{height:75vh;overflow:auto;border-top:1px solid #00ffcc;}
+body{
+  background:black;
+  color:#00ffcc;
+  font-family:monospace;
+  margin:0;
+}
+
+.section{ padding:20px; }
+
+input,button{
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  background:black;
+  color:#00ffcc;
+  border:2px solid #00ffcc;
+  font-family:monospace;
+  font-size:16px;
+}
+
+button{ cursor:pointer; }
+
+#terminal{
+  display:none;
+  height:70vh;
+  overflow:auto;
+  border-top:1px solid #00ffcc;
+  white-space:pre-line;
+}
+
+#twofa,#pair,#loading{ display:none; }
 </style>
+
 </head>
+
 <body>
 
-<div id="login" class="section">
+<!-- LOGIN -->
+
+<div id="loginSection" class="section">
 <h2>MatrixOS Login</h2>
-<input id="user" placeholder="Username">
-<input id="pass" type="password" placeholder="Password">
-<button onclick="login()">Authenticate</button>
+<input id="userInput" placeholder="Username">
+<input id="passInput" type="password" placeholder="Password">
+<button onclick="startLogin()">Authenticate</button>
 </div>
 
+<!-- PAIR -->
+
 <div id="pair" class="section">
-<h3>Pair Authenticator</h3>
-<p id="pairMsg"></p>
-<input id="pairSecret" placeholder="Paste secret">
+<h3>First-time pairing required</h3>
+<p>
+Open your MatrixOS Authenticator site on your other device.<br>
+Copy the pairing secret shown there and paste it below.
+</p>
+<input id="pairSecret" placeholder="Paste pairing secret">
 <button onclick="saveSecret()">Pair Device</button>
+<p id="pairMsg"></p>
 </div>
+
+<!-- 2FA -->
 
 <div id="twofa" class="section">
 <h3>Two-Factor Authentication</h3>
-<p id="challengeText"></p>
-<input id="codeInput" placeholder="Enter code">
-<button onclick="verify2FA()">Verify Code</button>
-<p id="twofaMsg"></p>
+<p>Enter the code from your MatrixOS Authenticator.</p>
+<input id="codeInput" maxlength="6" placeholder="6-digit code">
+<button onclick="checkCode()">Verify</button>
+<p id="codeMsg"></p>
 </div>
 
-<div id="loading" class="section">Decrypting system…</div>
+<!-- LOADING -->
+
+<div id="loading" class="section">
+<p>Decrypting system…</p>
+</div>
+
+<!-- TERMINAL -->
+
 <div id="terminal" class="section"></div>
 
 <script>
-// USERS CONFIG
+/* USERS */
 const USERS=["Admin","Hrehaan","Anay","Andrea","Axel"];
 const PASSWORD="674125";
 
-// TYPING FUNCTION
-function typeMessage(element,message,speed=50,callback){
-  element.textContent="";
-  let i=0;
-  function step(){
-    if(i<message.length){
-      element.textContent+=message.charAt(i++);
-      setTimeout(step,speed);
-    } else if(callback){callback();}
+/* DEVICE SECRET */
+let deviceSecret=localStorage.getItem("matrix_secret");
+
+/* SESSION CODE */
+let sessionCode=null;
+
+/* LOGIN */
+function startLogin(){
+  const u=document.getElementById("userInput").value.trim();
+  const p=document.getElementById("passInput").value;
+
+  if(!USERS.includes(u) || p!==PASSWORD){
+    alert("AUTHENTICATION FAILED");
+    return;
   }
-  step();
-}
 
-// TYPING TERMINAL FUNCTION
-function typeTerminal(lines,index=0,speed=20){
-  if(index>=lines.length) return;
-  const p=document.createElement("p");
-  terminal.appendChild(p);
-  let charIndex=0;
-  function typeChar(){
-    if(charIndex<lines[index].length){
-      p.textContent+=lines[index].charAt(charIndex++);
-      setTimeout(typeChar,speed);
-    } else {
-      terminal.scrollTop=terminal.scrollHeight;
-      setTimeout(()=>{typeTerminal(lines,index+1,speed)},180);
-    }
+  document.getElementById("loginSection").style.display="none";
+
+  if(!deviceSecret){
+    alert("First time on this device. Pair your authenticator.");
+    document.getElementById("pair").style.display="block";
+  }else{
+    begin2FA();
   }
-  typeChar();
 }
 
-// LOCAL STORAGE SECRET
-let secret=localStorage.getItem("matrix_secret");
-let challenge="";
-
-// LOGIN FUNCTION
-function login(){
-const u=user.value.trim();
-const p=pass.value;
-if(!USERS.includes(u)||p!==PASSWORD){
-alert("AUTHENTICATION FAILED");
-return;
-}
-login.style.display="none";
-
-if(!secret){
-pair.style.display="block";
-typeMessage(pairMsg,"First-time pairing required. Open your Authenticator site, copy the secret, and paste it here.",30);
-}else{
-start2FA();
-}
-}
-
-// SAVE PAIRING SECRET
+/* SAVE SECRET */
 function saveSecret(){
-const s=pairSecret.value.trim();
-if(!s){pairMsg.textContent="Paste valid secret";return;}
-localStorage.setItem("matrix_secret",s);
-secret=s;
-pair.style.display="none";
-start2FA();
+  const s=document.getElementById("pairSecret").value.trim();
+  if(!s){
+    document.getElementById("pairMsg").textContent="Enter a secret.";
+    return;
+  }
+
+  localStorage.setItem("matrix_secret",s);
+  deviceSecret=s;
+
+  document.getElementById("pair").style.display="none";
+  begin2FA();
 }
 
-// START 2FA
-function start2FA(){
-challenge=Math.random().toString(36).substring(2,8).toUpperCase();
-twofa.style.display="block";
-typeMessage(challengeText,"CHALLENGE: "+challenge,40);
+/* START 2FA */
+function begin2FA(){
+  sessionCode=Math.floor(100000+Math.random()*900000).toString();
+
+  console.log("SESSION CODE:",sessionCode); 
+  // user checks authenticator site manually
+
+  document.getElementById("twofa").style.display="block";
 }
 
-// GENERATE EXPECTED 2FA CODE
-function generateCode(secret,challenge){
-let hash=0;
-const data=secret+challenge;
-for(let i=0;i<data.length;i++){
-hash=(hash*31+data.charCodeAt(i))%1000000;
-}
-return hash.toString().padStart(6,"0");
+/* CHECK CODE */
+function checkCode(){
+  const entered=document.getElementById("codeInput").value;
+
+  if(entered===sessionCode){
+    document.getElementById("twofa").style.display="none";
+    document.getElementById("loading").style.display="block";
+    setTimeout(unlock,1200);
+  }else{
+    document.getElementById("codeMsg").textContent="INVALID CODE";
+  }
 }
 
-// VERIFY 2FA
-function verify2FA(){
-const expected=generateCode(secret,challenge);
-if(codeInput.value===expected){
-twofa.style.display="none";
-loading.style.display="block";
-setTimeout(unlockTerminal,1200);
-}else{
-twofaMsg.textContent="INVALID CODE";
-twofaMsg.style.color="red";
-}
-}
-
-// UNLOCK TERMINAL
-function unlockTerminal(){
-loading.style.display="none";
-terminal.style.display="block";
-
+/* TERMINAL TYPE EFFECT */
 const lines=[
-"CRYPTO NODE v4.9.2",
-"Ledger: SIMULATION MODE",
-"",
 ">>> authenticating user",
 "",
 ">>> initializing entropy pool...",
@@ -158,10 +167,6 @@ const lines=[
 ">>> scanning proxy memory",
 "found: Proxy_BALANCE = 0x3FA9",
 "",
-">>> decrypting proxies",
-"hash: a94f3c9e7d1b...",
-"hash: 9b2e8f44aa91...",
-"",
 ">>> forging blocks",
 "[██████░░░░] 60%",
 "[██████████] 100%",
@@ -169,21 +174,25 @@ const lines=[
 ">>> injecting virtual proxies",
 "[proxy] += 500",
 "",
-">>> syncing game economy",
-"status: SIMULATED",
-"",
 ">>> ACCESS GRANTED",
-">>> _",
-"",
-"=== INTERNAL LINKS ===",
-"https://luminalos.com/",
-"https://toytheater.com/category/games/",
-"https://www.arealme.com/",
-"https://field.school.embeddedonline.org/",
-"https://studyquick.lbry.ru/"
+">>> _"
 ];
 
-typeTerminal(lines);
+function unlock(){
+  document.getElementById("loading").style.display="none";
+  const term=document.getElementById("terminal");
+  term.style.display="block";
+
+  let i=0;
+  function type(){
+    if(i<lines.length){
+      term.innerHTML+=lines[i]+"\n";
+      term.scrollTop=term.scrollHeight;
+      i++;
+      setTimeout(type,120);
+    }
+  }
+  type();
 }
 </script>
 
