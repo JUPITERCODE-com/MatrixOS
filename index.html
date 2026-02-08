@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MatrixOS Terminal</title>
+<style>
+body{background:black;color:#00ffcc;font-family:monospace;margin:0}
+.section{padding:20px}
+input,button{
+width:100%;padding:12px;margin:8px 0;
+background:black;color:#00ffcc;border:2px solid #00ffcc;
+font-family:monospace;font-size:16px}
+button{cursor:pointer}
+#terminal,#twofa,#pair,#loading{display:none}
+#terminal{height:75vh;overflow:auto;border-top:1px solid #00ffcc}
+</style>
+</head>
+<body>
+
+<div id="login" class="section">
+<h2>MatrixOS Login</h2>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Authenticate</button>
+</div>
+
+<div id="pair" class="section">
+<h3>Pair Authenticator</h3>
+<p>Open your Authenticator site and copy the secret.</p>
+<input id="pairSecret" placeholder="Paste secret">
+<button onclick="saveSecret()">Pair Device</button>
+<p id="pairMsg"></p>
+</div>
+
+<div id="twofa" class="section">
+<h3>Two-Factor Required</h3>
+<p id="challengeText"></p>
+<input id="codeInput" placeholder="Enter code">
+<button onclick="verify()">Verify Code</button>
+<p id="twofaMsg"></p>
+</div>
+
+<div id="loading" class="section">Decrypting system…</div>
+<div id="terminal" class="section"></div>
+
+<script>
+const USERS=["Admin","Hrehaan","Anay","Andrea","Axel"];
+const PASSWORD="674125";
+
+let secret=localStorage.getItem("matrix_secret");
+let challenge="";
+
+function login(){
+const u=user.value.trim();
+const p=pass.value;
+
+if(!USERS.includes(u)||p!==PASSWORD){
+alert("AUTHENTICATION FAILED");
+return;
+}
+
+document.getElementById("login").style.display="none";
+
+if(!secret){
+alert("First time pairing required.");
+pair.style.display="block";
+}else{
+start2FA();
+}
+}
+
+function saveSecret(){
+const s=pairSecret.value.trim();
+if(!s){pairMsg.textContent="Paste valid secret";return;}
+localStorage.setItem("matrix_secret",s);
+secret=s;
+pair.style.display="none";
+start2FA();
+}
+
+function start2FA(){
+challenge=Math.random().toString(36).substring(2,8).toUpperCase();
+twofa.style.display="block";
+challengeText.textContent="CHALLENGE: "+challenge;
+}
+
+function generate(secret,challenge){
+let hash=0;
+const data=secret+challenge;
+for(let i=0;i<data.length;i++){
+hash=(hash*31+data.charCodeAt(i))%1000000;
+}
+return hash.toString().padStart(6,"0");
+}
+
+function verify(){
+const expected=generate(secret,challenge);
+
+if(codeInput.value===expected){
+twofa.style.display="none";
+loading.style.display="block";
+setTimeout(unlock,1200);
+}else{
+twofaMsg.textContent="INVALID CODE";
+twofaMsg.style.color="red";
+}
+}
+
+function unlock(){
+loading.style.display="none";
+terminal.style.display="block";
+
+terminal.innerHTML=`
+CRYPTO NODE v4.9.2<br>
+Ledger: SIMULATION MODE<br><br>
+
+>>> authenticating user<br>
+>>> initializing entropy pool...<br>
+[✓] entropy locked<br><br>
+
+>>> loading blockchain modules<br>
+[✓] block verifier online<br>
+[✓] hash engine synced<br><br>
+
+>>> scanning proxy memory<br>
+found: Proxy_BALANCE = 0x3FA9<br><br>
+
+>>> decrypting proxies<br>
+hash: a94f3c9e7d1b...<br>
+hash: 9b2e8f44aa91...<br><br>
+
+>>> forging blocks<br>
+[██████░░░░] 60%<br>
+[██████████] 100%<br><br>
+
+>>> injecting virtual proxies<br>
+[proxy] += 500<br><br>
+
+>>> ACCESS GRANTED<br>
+>>> _<br><br>
+
+=== INTERNAL LINKS ===<br>
+https://luminalos.com/<br>
+https://toytheater.com/category/games/<br>
+https://www.arealme.com/<br>
+https://field.school.embeddedonline.org/<br>
+https://studyquick.lbry.ru/<br>
+`;
+}
+</script>
+
+</body>
+</html>
