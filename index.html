@@ -1,17 +1,15 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+<meta charset="UTF-8">
 <title>MatrixOS Terminal</title>
 <style>
-body{background:black;color:#00ffcc;font-family:monospace;margin:0}
-.section{padding:20px}
-input,button{
-width:100%;padding:12px;margin:8px 0;
-background:black;color:#00ffcc;border:2px solid #00ffcc;
-font-family:monospace;font-size:16px}
-button{cursor:pointer}
-#terminal,#twofa,#pair,#loading{display:none}
-#terminal{height:75vh;overflow:auto;border-top:1px solid #00ffcc}
+body{background:black;color:#00ffcc;font-family:monospace;margin:0;}
+.section{padding:20px;}
+input,button{width:100%;padding:12px;margin:8px 0;background:black;color:#00ffcc;border:2px solid #00ffcc;font-family:monospace;font-size:16px;}
+button{cursor:pointer;}
+#terminal,#twofa,#pair,#loading{display:none;}
+#terminal{height:75vh;overflow:auto;border-top:1px solid #00ffcc;}
 </style>
 </head>
 <body>
@@ -25,17 +23,16 @@ button{cursor:pointer}
 
 <div id="pair" class="section">
 <h3>Pair Authenticator</h3>
-<p>Open your Authenticator site and copy the secret.</p>
+<p id="pairMsg"></p>
 <input id="pairSecret" placeholder="Paste secret">
 <button onclick="saveSecret()">Pair Device</button>
-<p id="pairMsg"></p>
 </div>
 
 <div id="twofa" class="section">
-<h3>Two-Factor Required</h3>
+<h3>Two-Factor Authentication</h3>
 <p id="challengeText"></p>
 <input id="codeInput" placeholder="Enter code">
-<button onclick="verify()">Verify Code</button>
+<button onclick="verify2FA()">Verify Code</button>
 <p id="twofaMsg"></p>
 </div>
 
@@ -43,31 +40,64 @@ button{cursor:pointer}
 <div id="terminal" class="section"></div>
 
 <script>
+// USERS CONFIG
 const USERS=["Admin","Hrehaan","Anay","Andrea","Axel"];
 const PASSWORD="674125";
 
+// TYPING FUNCTION
+function typeMessage(element,message,speed=50,callback){
+  element.textContent="";
+  let i=0;
+  function step(){
+    if(i<message.length){
+      element.textContent+=message.charAt(i++);
+      setTimeout(step,speed);
+    } else if(callback){callback();}
+  }
+  step();
+}
+
+// TYPING TERMINAL FUNCTION
+function typeTerminal(lines,index=0,speed=20){
+  if(index>=lines.length) return;
+  const p=document.createElement("p");
+  terminal.appendChild(p);
+  let charIndex=0;
+  function typeChar(){
+    if(charIndex<lines[index].length){
+      p.textContent+=lines[index].charAt(charIndex++);
+      setTimeout(typeChar,speed);
+    } else {
+      terminal.scrollTop=terminal.scrollHeight;
+      setTimeout(()=>{typeTerminal(lines,index+1,speed)},180);
+    }
+  }
+  typeChar();
+}
+
+// LOCAL STORAGE SECRET
 let secret=localStorage.getItem("matrix_secret");
 let challenge="";
 
+// LOGIN FUNCTION
 function login(){
 const u=user.value.trim();
 const p=pass.value;
-
 if(!USERS.includes(u)||p!==PASSWORD){
 alert("AUTHENTICATION FAILED");
 return;
 }
-
-document.getElementById("login").style.display="none";
+login.style.display="none";
 
 if(!secret){
-alert("First time pairing required.");
 pair.style.display="block";
+typeMessage(pairMsg,"First-time pairing required. Open your Authenticator site, copy the secret, and paste it here.",30);
 }else{
 start2FA();
 }
 }
 
+// SAVE PAIRING SECRET
 function saveSecret(){
 const s=pairSecret.value.trim();
 if(!s){pairMsg.textContent="Paste valid secret";return;}
@@ -77,13 +107,15 @@ pair.style.display="none";
 start2FA();
 }
 
+// START 2FA
 function start2FA(){
 challenge=Math.random().toString(36).substring(2,8).toUpperCase();
 twofa.style.display="block";
-challengeText.textContent="CHALLENGE: "+challenge;
+typeMessage(challengeText,"CHALLENGE: "+challenge,40);
 }
 
-function generate(secret,challenge){
+// GENERATE EXPECTED 2FA CODE
+function generateCode(secret,challenge){
 let hash=0;
 const data=secret+challenge;
 for(let i=0;i<data.length;i++){
@@ -92,59 +124,66 @@ hash=(hash*31+data.charCodeAt(i))%1000000;
 return hash.toString().padStart(6,"0");
 }
 
-function verify(){
-const expected=generate(secret,challenge);
-
+// VERIFY 2FA
+function verify2FA(){
+const expected=generateCode(secret,challenge);
 if(codeInput.value===expected){
 twofa.style.display="none";
 loading.style.display="block";
-setTimeout(unlock,1200);
+setTimeout(unlockTerminal,1200);
 }else{
 twofaMsg.textContent="INVALID CODE";
 twofaMsg.style.color="red";
 }
 }
 
-function unlock(){
+// UNLOCK TERMINAL
+function unlockTerminal(){
 loading.style.display="none";
 terminal.style.display="block";
 
-terminal.innerHTML=`
-CRYPTO NODE v4.9.2<br>
-Ledger: SIMULATION MODE<br><br>
+const lines=[
+"CRYPTO NODE v4.9.2",
+"Ledger: SIMULATION MODE",
+"",
+">>> authenticating user",
+"",
+">>> initializing entropy pool...",
+"[✓] entropy locked",
+"",
+">>> loading blockchain modules",
+"[✓] block verifier online",
+"[✓] hash engine synced",
+"",
+">>> scanning proxy memory",
+"found: Proxy_BALANCE = 0x3FA9",
+"",
+">>> decrypting proxies",
+"hash: a94f3c9e7d1b...",
+"hash: 9b2e8f44aa91...",
+"",
+">>> forging blocks",
+"[██████░░░░] 60%",
+"[██████████] 100%",
+"",
+">>> injecting virtual proxies",
+"[proxy] += 500",
+"",
+">>> syncing game economy",
+"status: SIMULATED",
+"",
+">>> ACCESS GRANTED",
+">>> _",
+"",
+"=== INTERNAL LINKS ===",
+"https://luminalos.com/",
+"https://toytheater.com/category/games/",
+"https://www.arealme.com/",
+"https://field.school.embeddedonline.org/",
+"https://studyquick.lbry.ru/"
+];
 
->>> authenticating user<br>
->>> initializing entropy pool...<br>
-[✓] entropy locked<br><br>
-
->>> loading blockchain modules<br>
-[✓] block verifier online<br>
-[✓] hash engine synced<br><br>
-
->>> scanning proxy memory<br>
-found: Proxy_BALANCE = 0x3FA9<br><br>
-
->>> decrypting proxies<br>
-hash: a94f3c9e7d1b...<br>
-hash: 9b2e8f44aa91...<br><br>
-
->>> forging blocks<br>
-[██████░░░░] 60%<br>
-[██████████] 100%<br><br>
-
->>> injecting virtual proxies<br>
-[proxy] += 500<br><br>
-
->>> ACCESS GRANTED<br>
->>> _<br><br>
-
-=== INTERNAL LINKS ===<br>
-https://luminalos.com/<br>
-https://toytheater.com/category/games/<br>
-https://www.arealme.com/<br>
-https://field.school.embeddedonline.org/<br>
-https://studyquick.lbry.ru/<br>
-`;
+typeTerminal(lines);
 }
 </script>
 
