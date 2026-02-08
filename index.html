@@ -1,198 +1,127 @@
 <!DOCTYPE html>
-
 <html>
 <head>
 <title>MatrixOS Terminal</title>
-
 <style>
-body{
-  background:black;
-  color:#00ffcc;
-  font-family:monospace;
-  margin:0;
-}
-
-.section{ padding:20px; }
-
+body{background:black;color:#00ffcc;font-family:monospace;margin:0}
+.section{padding:20px}
 input,button{
-  width:100%;
-  padding:12px;
-  margin:8px 0;
-  background:black;
-  color:#00ffcc;
-  border:2px solid #00ffcc;
-  font-family:monospace;
-  font-size:16px;
+width:100%;padding:12px;margin:8px 0;
+background:black;color:#00ffcc;border:2px solid #00ffcc;
+font-family:monospace;font-size:16px
 }
-
-button{ cursor:pointer; }
-
-#terminal{
-  display:none;
-  height:70vh;
-  overflow:auto;
-  border-top:1px solid #00ffcc;
-  white-space:pre-line;
-}
-
-#twofa,#pair,#loading{ display:none; }
+#terminal{height:70vh;overflow:auto;border-top:1px solid #00ffcc;display:none}
+#pair,#twofa,#loading{display:none}
 </style>
-
 </head>
-
 <body>
 
-<!-- LOGIN -->
-
-<div id="loginSection" class="section">
+<div id="login" class="section">
 <h2>MatrixOS Login</h2>
-<input id="userInput" placeholder="Username">
-<input id="passInput" type="password" placeholder="Password">
-<button onclick="startLogin()">Authenticate</button>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="login()">Authenticate</button>
 </div>
-
-<!-- PAIR -->
 
 <div id="pair" class="section">
-<h3>First-time pairing required</h3>
-<p>
-Open your MatrixOS Authenticator site on your other device.<br>
-Copy the pairing secret shown there and paste it below.
-</p>
-<input id="pairSecret" placeholder="Paste pairing secret">
-<button onclick="saveSecret()">Pair Device</button>
-<p id="pairMsg"></p>
+<h3>Pair Authenticator</h3>
+<p>Open the Authenticator site and paste the secret:</p>
+<input id="pairSecret">
+<button onclick="saveSecret()">Pair</button>
 </div>
-
-<!-- 2FA -->
 
 <div id="twofa" class="section">
-<h3>Two-Factor Authentication</h3>
-<p>Enter the code from your MatrixOS Authenticator.</p>
-<input id="codeInput" maxlength="6" placeholder="6-digit code">
-<button onclick="checkCode()">Verify</button>
-<p id="codeMsg"></p>
+<h3>Enter 2FA Code</h3>
+<input id="codeInput" maxlength="6">
+<button onclick="verify()">Verify</button>
 </div>
 
-<!-- LOADING -->
-
-<div id="loading" class="section">
-<p>Decrypting system…</p>
-</div>
-
-<!-- TERMINAL -->
-
+<div id="loading" class="section">Decrypting…</div>
 <div id="terminal" class="section"></div>
 
 <script>
-/* USERS */
-const USERS=["Admin","Hrehaan","Anay","Andrea","Axel"];
+const USERS=["Admin","Hrehaan","Anay"];
 const PASSWORD="674125";
 
-/* DEVICE SECRET */
-let deviceSecret=localStorage.getItem("matrix_secret");
+let secret = localStorage.getItem("matrix_secret");
 
-/* SESSION CODE */
-let sessionCode=null;
+// LOGIN
+function login(){
+const u=user.value.trim();
+const p=pass.value;
 
-/* LOGIN */
-function startLogin(){
-  const u=document.getElementById("userInput").value.trim();
-  const p=document.getElementById("passInput").value;
-
-  if(!USERS.includes(u) || p!==PASSWORD){
-    alert("AUTHENTICATION FAILED");
-    return;
-  }
-
-  document.getElementById("loginSection").style.display="none";
-
-  if(!deviceSecret){
-    alert("First time on this device. Pair your authenticator.");
-    document.getElementById("pair").style.display="block";
-  }else{
-    begin2FA();
-  }
+if(!USERS.includes(u)||p!==PASSWORD){
+alert("AUTH FAILED");
+return;
 }
 
-/* SAVE SECRET */
+loginDiv.style.display="none";
+
+if(!secret){
+alert("First time pairing required");
+pair.style.display="block";
+}else{
+twofa.style.display="block";
+}
+}
+
+// SAVE SECRET
 function saveSecret(){
-  const s=document.getElementById("pairSecret").value.trim();
-  if(!s){
-    document.getElementById("pairMsg").textContent="Enter a secret.";
-    return;
-  }
-
-  localStorage.setItem("matrix_secret",s);
-  deviceSecret=s;
-
-  document.getElementById("pair").style.display="none";
-  begin2FA();
+secret=pairSecret.value.trim();
+localStorage.setItem("matrix_secret",secret);
+pair.style.display="none";
+twofa.style.display="block";
 }
 
-/* START 2FA */
-function begin2FA(){
-  sessionCode=Math.floor(100000+Math.random()*900000).toString();
-
-  console.log("SESSION CODE:",sessionCode); 
-  // user checks authenticator site manually
-
-  document.getElementById("twofa").style.display="block";
+// GENERATE CODE
+function expected(){
+const slice=Math.floor(Date.now()/30000);
+let hash=0;
+const str=secret+slice;
+for(let i=0;i<str.length;i++){
+hash=(hash*31+str.charCodeAt(i))%1000000;
+}
+return hash.toString().padStart(6,"0");
 }
 
-/* CHECK CODE */
-function checkCode(){
-  const entered=document.getElementById("codeInput").value;
-
-  if(entered===sessionCode){
-    document.getElementById("twofa").style.display="none";
-    document.getElementById("loading").style.display="block";
-    setTimeout(unlock,1200);
-  }else{
-    document.getElementById("codeMsg").textContent="INVALID CODE";
-  }
+// VERIFY
+function verify(){
+if(codeInput.value===expected()){
+twofa.style.display="none";
+loading.style.display="block";
+setTimeout(unlock,1000);
+}else alert("Wrong code");
 }
 
-/* TERMINAL TYPE EFFECT */
-const lines=[
-">>> authenticating user",
-"",
-">>> initializing entropy pool...",
-"[✓] entropy locked",
-"",
-">>> loading blockchain modules",
-"[✓] block verifier online",
-"[✓] hash engine synced",
-"",
-">>> scanning proxy memory",
-"found: Proxy_BALANCE = 0x3FA9",
-"",
-">>> forging blocks",
-"[██████░░░░] 60%",
-"[██████████] 100%",
-"",
-">>> injecting virtual proxies",
-"[proxy] += 500",
-"",
-">>> ACCESS GRANTED",
-">>> _"
-];
-
+// LOAD TERMINAL TEXT FILE
 function unlock(){
-  document.getElementById("loading").style.display="none";
-  const term=document.getElementById("terminal");
-  term.style.display="block";
+loading.style.display="none";
+terminal.style.display="block";
 
-  let i=0;
-  function type(){
-    if(i<lines.length){
-      term.innerHTML+=lines[i]+"\n";
-      term.scrollTop=term.scrollHeight;
-      i++;
-      setTimeout(type,120);
-    }
-  }
-  type();
+fetch("terminal.txt")
+.then(r=>r.text())
+.then(t=>{
+const lines=t.split("\n");
+typeLines(lines);
+});
+}
+
+function typeLines(lines){
+let i=0,j=0;
+function type(){
+if(i>=lines.length)return;
+if(j===0)terminal.appendChild(document.createElement("p"));
+const p=terminal.lastChild;
+const line=lines[i];
+if(j<line.length){
+p.textContent+=line[j++];
+setTimeout(type,15);
+}else{
+i++;j=0;setTimeout(type,120);
+}
+terminal.scrollTop=terminal.scrollHeight;
+}
+type();
 }
 </script>
 
