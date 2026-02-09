@@ -47,30 +47,30 @@ let secret = localStorage.getItem("matrix_secret");
 
 // LOGIN
 function login(){
-const u=user.value.trim();
-const p=pass.value;
+const u=document.getElementById("user").value.trim();
+const p=document.getElementById("pass").value;
 
 if(!USERS.includes(u)||p!==PASSWORD){
 alert("AUTH FAILED");
 return;
 }
 
-loginDiv.style.display="none";
+document.getElementById("login").style.display="none";
 
 if(!secret){
 alert("First time pairing required");
-pair.style.display="block";
+document.getElementById("pair").style.display="block";
 }else{
-twofa.style.display="block";
+document.getElementById("twofa").style.display="block";
 }
 }
 
 // SAVE SECRET
 function saveSecret(){
-secret=pairSecret.value.trim();
+secret=document.getElementById("pairSecret").value.trim();
 localStorage.setItem("matrix_secret",secret);
-pair.style.display="none";
-twofa.style.display="block";
+document.getElementById("pair").style.display="none";
+document.getElementById("twofa").style.display="block";
 }
 
 // GENERATE CODE
@@ -86,17 +86,17 @@ return hash.toString().padStart(6,"0");
 
 // VERIFY
 function verify(){
-if(codeInput.value===expected()){
-twofa.style.display="none";
-loading.style.display="block";
+if(document.getElementById("codeInput").value===expected()){
+document.getElementById("twofa").style.display="none";
+document.getElementById("loading").style.display="block";
 setTimeout(unlock,1000);
 }else alert("Wrong code");
 }
 
 // LOAD TERMINAL TEXT FILE
 function unlock(){
-loading.style.display="none";
-terminal.style.display="block";
+document.getElementById("loading").style.display="none";
+document.getElementById("terminal").style.display="block";
 
 fetch("terminal.txt")
 .then(r=>r.text())
@@ -110,8 +110,8 @@ function typeLines(lines){
 let i=0,j=0;
 function type(){
 if(i>=lines.length)return;
-if(j===0)terminal.appendChild(document.createElement("p"));
-const p=terminal.lastChild;
+if(j===0)document.getElementById("terminal").appendChild(document.createElement("p"));
+const p=document.getElementById("terminal").lastChild;
 const line=lines[i];
 if(j<line.length){
 p.textContent+=line[j++];
@@ -119,7 +119,7 @@ setTimeout(type,15);
 }else{
 i++;j=0;setTimeout(type,120);
 }
-terminal.scrollTop=terminal.scrollHeight;
+document.getElementById("terminal").scrollTop=document.getElementById("terminal").scrollHeight;
 }
 type();
 }
