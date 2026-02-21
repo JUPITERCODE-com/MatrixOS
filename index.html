@@ -1,129 +1,209 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>MatrixOS Terminal</title>
+<title>MatrixOS</title>
 <style>
-body{background:black;color:#00ffcc;font-family:monospace;margin:0}
-.section{padding:20px}
-input,button{
-width:100%;padding:12px;margin:8px 0;
-background:black;color:#00ffcc;border:2px solid #00ffcc;
-font-family:monospace;font-size:16px
-}
-#terminal{height:70vh;overflow:auto;border-top:1px solid #00ffcc;display:none}
-#pair,#twofa,#loading{display:none}
+    body{background:black;color:#00ff9c;font-family:monospace;margin:0}
+    .section{padding:20px}
+    input,button{
+        width:100%;padding:12px;margin:8px 0;
+        background:black;color:#00ff9c;border:1px solid #00ff9c;
+        font-family:monospace;font-size:16px;
+    }
+    button:hover{background:#00ff9c;color:black;cursor:pointer}
+    #terminal{display:none;height:70vh;overflow:auto;border-top:1px solid #00ff9c;padding:20px;font-size:15px;white-space:pre-wrap}
+    #pairBox,#codeBox,#unlockBox{display:none}
+    h3{margin:0 0 15px 0}
 </style>
 </head>
 <body>
 
-<div id="login" class="section">
-<h2>MatrixOS Login</h2>
-<input id="user" placeholder="Username">
-<input id="pass" type="password" placeholder="Password">
-<button onclick="login()">Authenticate</button>
+<div id="loginScreen" class="section">
+    <h3>MatrixOS Login</h3>
+    <input id="user" placeholder="Username">
+    <input id="pass" type="password" placeholder="Password">
+    <button onclick="attemptLogin()">ENTER</button>
 </div>
 
-<div id="pair" class="section">
-<h3>Pair Authenticator</h3>
-<p>Open the Authenticator site and paste the secret:</p>
-<input id="pairSecret">
-<button onclick="saveSecret()">Pair</button>
+<div id="pairBox" class="section">
+    <h3>PAIR DEVICE</h3>
+    <p>Copy this pairing key into the Authenticator site:</p>
+    <h2 id="pairKey" style="color:#00ff9c"></h2>
+    <input id="pairReturn" placeholder="Paste scrambled key back">
+    <button onclick="finishPair()">PAIR</button>
 </div>
 
-<div id="twofa" class="section">
-<h3>Enter 2FA Code</h3>
-<input id="codeInput" maxlength="6">
-<button onclick="verify()">Verify</button>
+<div id="codeBox" class="section">
+    <h3>2FA REQUIRED</h3>
+    <p>Enter this code into Authenticator:</p>
+    <h2 id="loginCode" style="color:#00ff9c"></h2>
+    <input id="returnCode" placeholder="Paste scrambled result">
+    <button onclick="verifyCode()">VERIFY</button>
 </div>
 
-<div id="loading" class="section">Decrypting…</div>
-<div id="terminal" class="section"></div>
+<div id="unlockBox" class="section">
+    <h2 style="color:#00ff9c;margin:0">ACCESS GRANTED</h2>
+</div>
+
+<div id="terminal"></div>
 
 <script>
-const USERS=["Admin","Hrehaan","Anay"];
-const PASSWORD="674125";
+// ====================== CONFIG ======================
+const USERS = ["Admin", "Hrehaan", "Anay"];
+const PASS = "674125";
 
-let secret = localStorage.getItem("matrix_secret");
+const MESSAGE = `>>> authenticating user,
+>>> initializing entropy pool...,
+[✓] entropy locked,
+>>> loading blockchain modules,
+[✓] block verifier online,
+[✓] hash engine synced,
+>>> scanning proxy memory,
+found: Proxy_BALANCE = 0x3FA9,
+>>> forging blocks,
+[██████░░░░] 60%,
+[██████████] 100%,
+>>> injecting virtual proxies,
+[proxy] += 500,
+>>> ACCESS GRANTED,
+>>> _ 
 
-// LOGIN
-function login(){
-const u=document.getElementById("user").value.trim();
-const p=document.getElementById("pass").value;
+https://luminalos.com/ - LuminalOS
+https://field.school.embeddedonline.org/ - Utopia
+https://studyquick.lbry.ru/ - PeteZah
+https://jrdnswork.calculra.store/ - Jordan's math work
+https://reapply.bostoncareercounselor.com/ - Waves
+https://awdiojawdioajwio.oaklandscioly.org/#home - UniUB
+https://textbooks.math.anjumanallana.in/ - Selenite
+https://learn.kugya.com/ - Kugya
+https://chrismylove.qr-code.co.za/ - STARION
+https://coolboy1231.portfolio.jobvn.com/onboarding - BOLT
+https://excel.bio.spano.ca/ - Utopia
+https://playernation.anti-spam.technology/ - LuminalOS
+https://12234.px.wolnoscwkieszeni.pl/ - Truffled
+https://choose-a-career.bostoncareercounselor.com/ - Utopia
+https://toytheater.com/category/games/ - Toy Theater
+https://script.google.com/a/macros/wwprsd.org/s/AKfycbygbIWQ5Isl-T0Qn0Q6h1J6kDMslfyGx1_qQofKGK_UonwTMnBawckN71qeLtREVLtNow/exec - PeteZah
+https://scar.supergisfire.com.cdn.cloudflare.net/ - PeteZah
+https://garlandisd.pagangeek.net/ - Fern
+https://prodigy-math.primeflk.ch/ - PeteZah
+https://globaleducation.eduinnova.cl/ - Waves
+https://wave.qwertyuiop.nz/ - Waves
+https://ixl.colegioelprado.cl/ - Waves
+https://www.msn.com/en-xl/play- - MSN
+https://canvas.fundacioncidea.org.ar/ - Selenite
+https://6741.it.com/#home - UniUb
+https://math.sheets.eminescusm.ro/ - Selenite
+https://vantyx.lol/ - Endis
+https://www.arealme.com/ - Arealme
+https://playernation.anti-spam.technology/ - LuminalOS
+https://wave.qwertyuiop.nz/ - Waves
+https://ixl.colegioelprado.cl/ - Waves
+https://reapply.bostoncareercounselor.com/ - Coursera
+https://canvas.fundacioncidea.org.ar/ - Selenite
+https://math.sheets.eminescusm.ro/ - Selenite
+https://educateandlearnallabout.sciencevictory.com/ - Truffled
+https://field.school.embeddedonline.org/ - Utopia`;
 
-if(!USERS.includes(u)||p!==PASSWORD){
-alert("AUTH FAILED");
-return;
+// ====================== DOM ELEMENTS ======================
+const loginScreen = document.getElementById('loginScreen');
+const pairBox = document.getElementById('pairBox');
+const codeBox = document.getElementById('codeBox');
+const unlockBox = document.getElementById('unlockBox');
+const terminal = document.getElementById('terminal');
+
+const userInput = document.getElementById('user');
+const passInput = document.getElementById('pass');
+const pairKey = document.getElementById('pairKey');
+const pairReturn = document.getElementById('pairReturn');
+const loginCode = document.getElementById('loginCode');
+const returnCode = document.getElementById('returnCode');
+
+// ====================== STATE ======================
+let deviceKey = localStorage.getItem("matrix_device");
+let current = "";
+
+// ====================== HELPERS ======================
+function rand() {
+    return Math.random().toString(36).substring(2,8).toUpperCase();
 }
 
-document.getElementById("login").style.display="none";
+// ====================== LOGIN ======================
+function attemptLogin() {
+    const username = userInput.value.trim();
+    const password = passInput.value;
 
-if(!secret){
-alert("First time pairing required");
-document.getElementById("pair").style.display="block";
-}else{
-document.getElementById("twofa").style.display="block";
-}
-}
+    if (!USERS.includes(username) || password !== PASS) {
+        alert("DENIED");
+        return;
+    }
 
-// SAVE SECRET
-function saveSecret(){
-secret=document.getElementById("pairSecret").value.trim();
-localStorage.setItem("matrix_secret",secret);
-document.getElementById("pair").style.display="none";
-document.getElementById("twofa").style.display="block";
-}
+    loginScreen.style.display = "none";
 
-// GENERATE CODE
-function expected(){
-const slice=Math.floor(Date.now()/30000);
-let hash=0;
-const str=secret+slice;
-for(let i=0;i<str.length;i++){
-hash=(hash*31+str.charCodeAt(i))%1000000;
-}
-return hash.toString().padStart(6,"0");
+    if (!deviceKey) {
+        startPair();
+    } else {
+        start2FA();
+    }
 }
 
-// VERIFY
-function verify(){
-if(document.getElementById("codeInput").value===expected()){
-document.getElementById("twofa").style.display="none";
-document.getElementById("loading").style.display="block";
-setTimeout(unlock,1000);
-}else alert("Wrong code");
+// ====================== PAIRING ======================
+function startPair() {
+    current = rand();
+    pairKey.textContent = current;
+    pairBox.style.display = "block";
 }
 
-// LOAD TERMINAL TEXT FILE
-function unlock(){
-document.getElementById("loading").style.display="none";
-document.getElementById("terminal").style.display="block";
-
-fetch("terminal.txt")
-.then(r=>r.text())
-.then(t=>{
-const lines=t.split("\n");
-typeLines(lines);
-});
+function finishPair() {
+    const expected = current.split("").reverse().join("") + "X";
+    if (pairReturn.value.trim() === expected) {
+        deviceKey = current;
+        localStorage.setItem("matrix_device", deviceKey);
+        pairBox.style.display = "none";
+        pairReturn.value = "";
+        start2FA();
+    } else {
+        alert("Pair failed");
+    }
 }
 
-function typeLines(lines){
-let i=0,j=0;
-function type(){
-if(i>=lines.length)return;
-if(j===0)document.getElementById("terminal").appendChild(document.createElement("p"));
-const p=document.getElementById("terminal").lastChild;
-const line=lines[i];
-if(j<line.length){
-p.textContent+=line[j++];
-setTimeout(type,15);
-}else{
-i++;j=0;setTimeout(type,120);
+// ====================== 2FA ======================
+function start2FA() {
+    current = rand();
+    loginCode.textContent = current;
+    codeBox.style.display = "block";
 }
-document.getElementById("terminal").scrollTop=document.getElementById("terminal").scrollHeight;
+
+function verifyCode() {
+    const expected = current.split("").reverse().join("") + "X";
+    if (returnCode.value.trim() === expected) {
+        codeBox.style.display = "none";
+        returnCode.value = "";
+        unlock();
+    } else {
+        alert("Wrong");
+    }
 }
-type();
+
+// ====================== UNLOCK ======================
+function unlock() {
+    unlockBox.style.display = "block";
+    terminal.style.display = "block";
+    typeText(MESSAGE);
+}
+
+function typeText(text) {
+    terminal.textContent = "";
+    let i = 0;
+    function type() {
+        if (i < text.length) {
+            terminal.textContent += text[i++];
+            terminal.scrollTop = terminal.scrollHeight;
+            setTimeout(type, 12);
+        }
+    }
+    type();
 }
 </script>
-
 </body>
 </html>
