@@ -3,207 +3,208 @@
 <head>
 <title>MatrixOS</title>
 <style>
-    body{background:black;color:#00ff9c;font-family:monospace;margin:0}
-    .section{padding:20px}
-    input,button{
-        width:100%;padding:12px;margin:8px 0;
-        background:black;color:#00ff9c;border:1px solid #00ff9c;
-        font-family:monospace;font-size:16px;
-    }
-    button:hover{background:#00ff9c;color:black;cursor:pointer}
-    #terminal{display:none;height:70vh;overflow:auto;border-top:1px solid #00ff9c;padding:20px;font-size:15px;white-space:pre-wrap}
-    #pairBox,#codeBox,#unlockBox{display:none}
-    h3{margin:0 0 15px 0}
+body{background:black;color:#00ff9c;font-family:monospace;margin:0}
+.section{padding:20px}
+input,button{
+width:100%;padding:12px;margin:8px 0;
+background:black;color:#00ff9c;border:1px solid #00ff9c;
+font-family:monospace;font-size:16px;
+}
+button:hover{background:#00ff9c;color:black;cursor:pointer}
+#terminal{display:none;height:60vh;overflow:auto;border-top:1px solid #00ff9c;padding:20px;font-size:15px;white-space:pre-wrap}
+#pairBox,#codeBox,#unlockBox,#retrievalBox{display:none}
+h3{margin:0 0 15px 0}
 </style>
 </head>
 <body>
 
 <div id="loginScreen" class="section">
-    <h3>MatrixOS Login</h3>
-    <input id="user" placeholder="Username">
-    <input id="pass" type="password" placeholder="Password">
-    <button onclick="attemptLogin()">ENTER</button>
+<h3>MatrixOS Login</h3>
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="attemptLogin()">ENTER</button>
 </div>
 
 <div id="pairBox" class="section">
-    <h3>PAIR DEVICE</h3>
-    <p>Copy this pairing key into the Authenticator site:</p>
-    <h2 id="pairKey" style="color:#00ff9c"></h2>
-    <input id="pairReturn" placeholder="Paste scrambled key back">
-    <button onclick="finishPair()">PAIR</button>
+<h3>PAIR DEVICE</h3>
+<p>Copy this pairing key into the Authenticator site:</p>
+<h2 id="pairKey"></h2>
+<input id="pairReturn" placeholder="Paste scrambled key back">
+<button onclick="finishPair()">PAIR</button>
 </div>
 
 <div id="codeBox" class="section">
-    <h3>2FA REQUIRED</h3>
-    <p>Enter this code into Authenticator:</p>
-    <h2 id="loginCode" style="color:#00ff9c"></h2>
-    <input id="returnCode" placeholder="Paste scrambled result">
-    <button onclick="verifyCode()">VERIFY</button>
+<h3>2FA REQUIRED</h3>
+<p>Enter this code into Authenticator:</p>
+<h2 id="loginCode"></h2>
+<input id="returnCode" placeholder="Paste scrambled result">
+<button onclick="verifyCode()">VERIFY</button>
 </div>
 
 <div id="unlockBox" class="section">
-    <h2 style="color:#00ff9c;margin:0">ACCESS GRANTED</h2>
+<h2>ACCESS GRANTED</h2>
 </div>
 
 <div id="terminal"></div>
 
+<div id="retrievalBox" class="section">
+<h3>RETRIEVE LINK</h3>
+<input id="retrieveInput" placeholder="Enter 5-digit code">
+<button onclick="retrieveLink()">EXECUTE</button>
+<div id="retrieveResult"></div>
+</div>
+
 <script>
-// ====================== CONFIG ======================
-const USERS = ["Admin", "Hrehaan", "Anay"];
-const PASS = "674125";
 
-const MESSAGE = `>>> authenticating user,
->>> initializing entropy pool...,
-[✓] entropy locked,
->>> loading blockchain modules,
-[✓] block verifier online,
-[✓] hash engine synced,
->>> scanning proxy memory,
-found: Proxy_BALANCE = 0x3FA9,
->>> forging blocks,
-[██████░░░░] 60%,
-[██████████] 100%,
->>> injecting virtual proxies,
-[proxy] += 500,
->>> ACCESS GRANTED,
->>> _ 
+// ================= CONFIG =================
+const USERS=["Admin","Hrehaan","Anay"];
+const PASS="674125";
 
-https://luminalos.com/ - LuminalOS
-https://field.school.embeddedonline.org/ - Utopia
-https://studyquick.lbry.ru/ - PeteZah
-https://jrdnswork.calculra.store/ - Jordan's math work
-https://reapply.bostoncareercounselor.com/ - Waves
-https://awdiojawdioajwio.oaklandscioly.org/#home - UniUB
-https://textbooks.math.anjumanallana.in/ - Selenite
-https://learn.kugya.com/ - Kugya
-https://chrismylove.qr-code.co.za/ - STARION
-https://coolboy1231.portfolio.jobvn.com/onboarding - BOLT
-https://excel.bio.spano.ca/ - Utopia
-https://playernation.anti-spam.technology/ - LuminalOS
-https://12234.px.wolnoscwkieszeni.pl/ - Truffled
-https://choose-a-career.bostoncareercounselor.com/ - Utopia
-https://toytheater.com/category/games/ - Toy Theater
-https://script.google.com/a/macros/wwprsd.org/s/AKfycbygbIWQ5Isl-T0Qn0Q6h1J6kDMslfyGx1_qQofKGK_UonwTMnBawckN71qeLtREVLtNow/exec - PeteZah
-https://scar.supergisfire.com.cdn.cloudflare.net/ - PeteZah
-https://garlandisd.pagangeek.net/ - Fern
-https://prodigy-math.primeflk.ch/ - PeteZah
-https://globaleducation.eduinnova.cl/ - Waves
-https://wave.qwertyuiop.nz/ - Waves
-https://ixl.colegioelprado.cl/ - Waves
-https://www.msn.com/en-xl/play- - MSN
-https://canvas.fundacioncidea.org.ar/ - Selenite
-https://6741.it.com/#home - UniUb
-https://math.sheets.eminescusm.ro/ - Selenite
-https://vantyx.lol/ - Endis
-https://www.arealme.com/ - Arealme
-https://playernation.anti-spam.technology/ - LuminalOS
-https://wave.qwertyuiop.nz/ - Waves
-https://ixl.colegioelprado.cl/ - Waves
-https://reapply.bostoncareercounselor.com/ - Coursera
-https://canvas.fundacioncidea.org.ar/ - Selenite
-https://math.sheets.eminescusm.ro/ - Selenite
-https://educateandlearnallabout.sciencevictory.com/ - Truffled
-https://field.school.embeddedonline.org/ - Utopia`;
+const MESSAGE=`>>> authenticating user
+>>> initializing entropy pool
+[✓] entropy locked
+>>> loading blockchain modules
+[✓] block verifier online
+[✓] hash engine synced
+>>> scanning proxy memory
+found: Proxy_BALANCE = 0x3FA9
+>>> forging blocks
+[██████░░░░] 60%
+[██████████] 100%
+>>> injecting virtual proxies
+[proxy] += 500
+>>> ACCESS GRANTED
+>>> _`;
 
-// ====================== DOM ELEMENTS ======================
-const loginScreen = document.getElementById('loginScreen');
-const pairBox = document.getElementById('pairBox');
-const codeBox = document.getElementById('codeBox');
-const unlockBox = document.getElementById('unlockBox');
-const terminal = document.getElementById('terminal');
+// ======== HIDDEN NUMBER DICTIONARY ========
+const SECRET_MAP={
+"48392":"https://luminalos.com/",
+"92714":"https://field.school.embeddedonline.org/",
+"55103":"https://studyquick.lbry.ru/",
+"20867":"https://jrdnswork.calculra.store/",
+"76411":"https://reapply.bostoncareercounselor.com/",
+"33952":"https://awdiojawdioajwio.oaklandscioly.org/#home",
+"89026":"https://textbooks.math.anjumanallana.in/",
+"17483":"https://learn.kugya.com/",
+"60519":"https://chrismylove.qr-code.co.za/",
+"71294":"https://coolboy1231.portfolio.jobvn.com/onboarding",
+"46825":"https://excel.bio.spano.ca/",
+"99137":"https://playernation.anti-spam.technology/",
+"25764":"https://12234.px.wolnoscwkieszeni.pl/",
+"34018":"https://choose-a-career.bostoncareercounselor.com/",
+"68320":"https://toytheater.com/category/games/",
+"11954":"https://script.google.com/",
+"77602":"https://scar.supergisfire.com.cdn.cloudflare.net/",
+"52433":"https://garlandisd.pagangeek.net/",
+"90841":"https://prodigy-math.primeflk.ch/",
+"36572":"https://globaleducation.eduinnova.cl/",
+"44790":"https://wave.qwertyuiop.nz/",
+"23165":"https://ixl.colegioelprado.cl/",
+"88214":"https://www.msn.com/en-xl/play-",
+"50937":"https://canvas.fundacioncidea.org.ar/",
+"66321":"https://6741.it.com/#home",
+"73408":"https://vantyx.lol/",
+"19275":"https://www.arealme.com/",
+"84650":"https://playernation.anti-spam.technology/",
+"57824":"https://wave.qwertyuiop.nz/",
+"31609":"https://ixl.colegioelprado.cl/",
+"90218":"https://reapply.bostoncareercounselor.com/",
+"47063":"https://canvas.fundacioncidea.org.ar/",
+"12894":"https://math.sheets.eminescusm.ro/",
+"71532":"https://educateandlearnallabout.sciencevictory.com/",
+"60477":"https://field.school.embeddedonline.org/"
+};
 
-const userInput = document.getElementById('user');
-const passInput = document.getElementById('pass');
-const pairKey = document.getElementById('pairKey');
-const pairReturn = document.getElementById('pairReturn');
-const loginCode = document.getElementById('loginCode');
-const returnCode = document.getElementById('returnCode');
+// ================= STATE =================
+let deviceKey=localStorage.getItem("matrix_device");
+let current="";
 
-// ====================== STATE ======================
-let deviceKey = localStorage.getItem("matrix_device");
-let current = "";
+const loginScreen=document.getElementById("loginScreen");
+const pairBox=document.getElementById("pairBox");
+const codeBox=document.getElementById("codeBox");
+const unlockBox=document.getElementById("unlockBox");
+const terminal=document.getElementById("terminal");
+const retrievalBox=document.getElementById("retrievalBox");
 
-// ====================== HELPERS ======================
-function rand() {
-    return Math.random().toString(36).substring(2,8).toUpperCase();
+function rand(){
+return Math.random().toString(36).substring(2,8).toUpperCase();
 }
 
-// ====================== LOGIN ======================
-function attemptLogin() {
-    const username = userInput.value.trim();
-    const password = passInput.value;
-
-    if (!USERS.includes(username) || password !== PASS) {
-        alert("DENIED");
-        return;
-    }
-
-    loginScreen.style.display = "none";
-
-    if (!deviceKey) {
-        startPair();
-    } else {
-        start2FA();
-    }
+// ================= LOGIN =================
+function attemptLogin(){
+if(!USERS.includes(user.value.trim())||pass.value!==PASS){
+alert("DENIED");return;
+}
+loginScreen.style.display="none";
+if(!deviceKey){startPair();}else{start2FA();}
 }
 
-// ====================== PAIRING ======================
-function startPair() {
-    current = rand();
-    pairKey.textContent = current;
-    pairBox.style.display = "block";
+// ================= PAIR =================
+function startPair(){
+current=rand();
+pairKey.textContent=current;
+pairBox.style.display="block";
 }
 
-function finishPair() {
-    const expected = current.split("").reverse().join("") + "X";
-    if (pairReturn.value.trim() === expected) {
-        deviceKey = current;
-        localStorage.setItem("matrix_device", deviceKey);
-        pairBox.style.display = "none";
-        pairReturn.value = "";
-        start2FA();
-    } else {
-        alert("Pair failed");
-    }
+function finishPair(){
+const expected=current.split("").reverse().join("")+"X";
+if(pairReturn.value.trim()===expected){
+deviceKey=current;
+localStorage.setItem("matrix_device",deviceKey);
+pairBox.style.display="none";
+start2FA();
+}else alert("Pair failed");
 }
 
-// ====================== 2FA ======================
-function start2FA() {
-    current = rand();
-    loginCode.textContent = current;
-    codeBox.style.display = "block";
+// ================= 2FA =================
+function start2FA(){
+current=rand();
+loginCode.textContent=current;
+codeBox.style.display="block";
 }
 
-function verifyCode() {
-    const expected = current.split("").reverse().join("") + "X";
-    if (returnCode.value.trim() === expected) {
-        codeBox.style.display = "none";
-        returnCode.value = "";
-        unlock();
-    } else {
-        alert("Wrong");
-    }
+function verifyCode(){
+const expected=current.split("").reverse().join("")+"X";
+if(returnCode.value.trim()===expected){
+codeBox.style.display="none";
+unlock();
+}else alert("Wrong");
 }
 
-// ====================== UNLOCK ======================
-function unlock() {
-    unlockBox.style.display = "block";
-    terminal.style.display = "block";
-    typeText(MESSAGE);
+// ================= UNLOCK =================
+function unlock(){
+unlockBox.style.display="block";
+terminal.style.display="block";
+typeText(MESSAGE);
 }
 
-function typeText(text) {
-    terminal.textContent = "";
-    let i = 0;
-    function type() {
-        if (i < text.length) {
-            terminal.textContent += text[i++];
-            terminal.scrollTop = terminal.scrollHeight;
-            setTimeout(type, 12);
-        }
-    }
-    type();
+function typeText(text){
+terminal.textContent="";
+let i=0;
+function type(){
+if(i<text.length){
+terminal.textContent+=text[i++];
+terminal.scrollTop=terminal.scrollHeight;
+setTimeout(type,12);
+}else{
+retrievalBox.style.display="block";
 }
+}
+type();
+}
+
+// ================= RETRIEVE =================
+function retrieveLink(){
+const code=document.getElementById("retrieveInput").value.trim();
+const result=document.getElementById("retrieveResult");
+if(SECRET_MAP[code]){
+window.open(SECRET_MAP[code],"_blank");
+result.textContent="LINK OPENED";
+}else{
+result.textContent="NOT FOUND";
+}
+}
+
 </script>
 </body>
 </html>
